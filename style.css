@@ -1,0 +1,179 @@
+/* Compatibility wrapper: import the cleaned UMD stylesheet so pages referencing
+   "style.css" get the UMD theme while we keep the canonical file as "umd-style.css". */
+
+:root {
+   --maroon: #862633;
+   --gold: #ffcc33;
+   --light-bg: #f8f2e8;
+   --dark-text: #2a2a2a;
+   --card-bg: #ffffff;
+}
+
+/* Base */
+* {
+   box-sizing: border-box;
+}
+
+body {
+   margin: 0;
+   font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+   background: var(--light-bg);
+   color: var(--dark-text);
+}
+
+/* Header / nav */
+.site-header {
+   background: var(--maroon);
+   color: #fff;
+   padding: 12px 20px;
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   flex-wrap: wrap;
+}
+
+.logo {
+   font-weight: 700;
+   font-size: 1.3rem;
+}
+
+.main-nav a {
+   color: #fff;
+   text-decoration: none;
+   margin-left: 14px;
+   font-size: 0.95rem;
+}
+
+.main-nav a:hover {
+   text-decoration: underline;
+}
+
+/* Main wrapper */
+.main-wrapper {
+   max-width: 1000px;
+   margin: 24px auto 40px;
+   padding: 0 16px;
+}
+
+/* Card */
+.card {
+   background: var(--card-bg);
+   border-radius: 14px;
+   padding: 20px;
+   margin-bottom: 20px;
+   box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+/* Titles */
+.section-title {
+   text-align: center;
+   margin-top: 0;
+   margin-bottom: 16px;
+   color: var(--maroon);
+}
+
+/* Intro layout */
+.intro-flex {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 16px;
+   align-items: center;
+}
+
+.headshot-img {
+   width: 170px;
+   height: 170px;
+   object-fit: cover;
+   border-radius: 12px;
+   border: 3px solid var(--maroon);
+}
+
+/* Hobbies */
+.hobby-grid {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+   gap: 16px;
+}
+
+.hobby-card {
+   background: #fafafa;
+   border-radius: 10px;
+   padding: 12px;
+   border-left: 6px solid var(--gold);
+}
+
+.hobby-img {
+   width: 100%;
+   height: 300px;
+   border-radius: 10px;
+   object-fit: cover;
+   margin-bottom: 8px;
+}
+
+/* Video */
+.hero-video {
+   width: 100%;
+   height: 450px;
+   object-fit: cover;
+   border-radius: 12px;
+}
+
+/* Buttons */
+.btn {
+   display: inline-block;
+   padding: 10px 18px;
+   border-radius: 999px;
+   border: none;
+   background: var(--maroon);
+   color: #fff;
+   font-weight: 600;
+   cursor: pointer;
+   font-size: 0.95rem;
+   text-decoration: none;
+}
+
+.btn:hover {
+   background: #6b1e28;
+}
+
+/* Lists */
+ul {
+   margin-left: 20px;
+}
+
+ul li {
+   margin-bottom: 4px;
+}
+
+/* Footer */
+.site-footer {
+   background: var(--maroon);
+   color: #fff;
+   text-align: center;
+   padding: 12px 0;
+   font-size: 0.85rem;
+}
+
+/* Resume layout helpers */
+.resume-section h2 {
+   margin-bottom: 6px;
+   color: var(--maroon);
+}
+
+/* Mobile tweaks */
+@media (max-width: 700px) {
+   .intro-flex {
+      flex-direction: column;
+      text-align: center;
+   }
+
+   .main-nav {
+      margin-top: 8px;
+   }
+
+   .main-nav a {
+      margin-left: 0;
+      margin-right: 10px;
+   }
+}
+

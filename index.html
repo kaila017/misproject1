@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Abhinav Kaila | Home</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">Abhinav Kaila</div>
+    <nav class="main-nav">
+      <a href="index.html">Home</a>
+      <a href="hobbies/index.html">Hobbies</a>
+      <a href="discover-umd/index.html">Discover UMD & Duluth</a>
+      <a href="resume/index.html">Resume</a>
+      <a href="career/index.html">Career Interests</a>
+      <a href="game/index.html">Game</a>
+    </nav>
+  </header>
+
+  <main class="main-wrapper">
+    <!-- Intro -->
+    <section class="card">
+      <h1 class="section-title">Welcome</h1>
+      <div class="intro-flex">
+        <img src="images/headshot.jpg" alt="Professional headshot of Abhinav Kaila" class="headshot-img" />
+        <div>
+          <p>
+            Hi! I’m <strong>Abhinav Kaila</strong>, a Management Information Systems (MIS) major at the
+            <strong>University of Minnesota Duluth</strong>, graduating in <strong>2027</strong>.
+          </p>
+          <p>
+            I’m interested in how technology, data, and systems can support better decisions in business.
+            On this site you’ll find my hobbies, why I chose UMD, my resume, career interests, and an
+            interactive Tetris game I helped build.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Welcome video (YouTube embed) -->
+    <section class="card">
+      <h2 class="section-title">Welcome Video</h2>
+      <p>A short introduction to who I am, my interests, and my goals.</p>
+
+      <div class="video-wrapper">
+        <iframe
+          width="100%"
+          height="315"
+          src="https://www.youtube.com/embed/3GHA-uGjYhI"
+          title="Welcome Video"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+      </div>
+    </section>
+
+    <!-- Two hobbies with pictures (required on Home page) -->
+    <section class="card">
+      <h2 class="section-title">My Hobbies</h2>
+      <div class="hobby-grid">
+        <article class="hobby-card">
+          <img src="images/soccer.jpg" alt="Youth soccer team on the field" class="hobby-img" />
+          <h3>Soccer & Volleyball</h3>
+          <p>
+            Sports have been a big part of my life. I’ve played soccer and volleyball, and I enjoy the
+            mix of competition, teamwork, and strategy. Being on the field or the court has taught me
+            communication, leadership, and how to stay focused under pressure.
+          </p>
+        </article>
+
+        <article class="hobby-card">
+          <img src="images/motorcycle.jpg" alt="Red Kawasaki Ninja motorcycle" class="hobby-img" />
+          <h3>Motorcycle Enthusiast</h3>
+          <p>
+            I’m really interested in motorcycles, especially the 2025 Ninja 500. I like learning about
+            performance, design, and safety, and I enjoy watching reviews and imagining future rides and
+            road trips.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Game link -->
+    <section class="card">
+      <h2 class="section-title">Play My Tetris Game</h2>
+      <p>
+        For MIS 2201 my team and I built a web-based Tetris game with JavaScript interactivity, keyboard
+        controls, and background music.
+      </p>
+      <button class="btn" onclick="location.href='game/index.html'">Play Tetris</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; <span id="year"></span> Abhinav Kaila · MIS 2201 · University of Minnesota Duluth</p>
+  </footer>
+</body>
+</html>

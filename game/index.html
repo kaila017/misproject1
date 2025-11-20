@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game | Abhinav Kaila</title>
+
+  <!-- Same site-wide CSS as your other pages -->
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../script.js" defer></script>
+
+  <style>
+    /* Use site background/colors from style.css; just set font */
+    body {
+      font-family: Segoe UI, Arial, sans-serif;
+    }
+
+    /* Center Tetris on page */
+    .tetris-wrapper {
+      max-width: 1000px;
+      margin: 2rem auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    /* Card box for the game area */
+    .tetris-card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    canvas {
+      background: rgba(0,0,0,0.45);
+      border-radius: 6px;
+      border: 2px solid rgba(0,0,0,0.1);
+    }
+
+    .game-info {
+      min-width: 180px;
+    }
+
+    .game-info h2 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .controls {
+      margin-top: 12px;
+      background: rgba(0,0,0,0.05);
+      padding: 10px;
+      border-radius: 6px;
+    }
+
+    .game-over {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+
+    .game-over-box {
+      background: rgba(0,0,0,0.85);
+      color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      background: #c62828;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 720px) {
+      .tetris-card {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- SAME HEADER AS HOBBIES PAGE -->
+  <header class="site-header">
+    <div class="logo">Abhinav Kaila</div>
+    <nav class="main-nav">
+      <a href="../index.html">Home</a>
+      <a href="../hobbies/index.html">Hobbies</a>
+      <a href="../discover-umd/index.html">Discover UMD & Duluth</a>
+      <a href="../resume/index.html">Resume</a>
+      <a href="../career/index.html">Career Interests</a>
+      <a href="../game/index.html">Game</a>
+    </nav>
+  </header>
+
+  <main class="main-wrapper">
+    <div class="tetris-wrapper">
+      <h1 class="section-title">Tetris</h1>
+
+      <div class="tetris-card">
+
+        <!-- Audio -->
+        <audio id="bgMusic" src="sounds/tetris-theme-korobeiniki-rearranged-arr-for-strings-185592.mp3" loop></audio>
+        <audio id="gameOverSound" src="sounds/game-over-417465.mp3"></audio>
+
+        <!-- Game Board -->
+        <canvas id="gameCanvas" width="300" height="600"></canvas>
+
+        <!-- Sidebar -->
+        <div class="game-info">
+          <h2>TETRIS</h2>
+
+          <div style="margin-bottom:10px;">
+            <button id="muteBtn" class="btn" onclick="toggleMute()">Mute</button>
+            <br><br>
+            <label>Volume</label>
+            <input id="volumeRange" type="range" min="0" max="100" value="70" oninput="setMasterVolume(this.value)" />
+          </div>
+
+          <p>Score: <strong id="score">0</strong></p>
+          <p>Level: <strong id="level">1</strong></p>
+          <p>Lines: <strong id="lines">0</strong></p>
+
+          <div class="controls">
+            <strong>Controls:</strong><br>
+            ← → : Move<br>
+            ↑ : Rotate<br>
+            ↓ : Soft drop<br>
+            Space : Hard drop<br>
+            P : Pause
+          </div>
+
+          <div style="margin-top:12px;">
+            <p><strong>Next Piece</strong></p>
+            <canvas id="nextPieceCanvas" width="120" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Screen -->
+      <div id="gameOver" class="game-over">
+        <div class="game-over-box">
+          <h2>Game Over</h2>
+          <p>Score: <span id="finalScore">0</span></p>
+          <button class="btn" onclick="init()">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Stop arrow keys / space from scrolling the page -->
+  <script>
+    document.addEventListener("keydown", (e) => {
+      const block = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"];
+      if (block.includes(e.code)) e.preventDefault();
+    });
+  </script>
+
+  <!-- FULL TETRIS GAME + AUDIO LOGIC -->
+  <script>
+    /* ===== AUDIO SETUP ===== */
+    const sounds = {};
+    let muted = false;
+    let bgStarted = false; // true once background music has started for current run
+
+    // DOM audio elements
+    sounds.bgMusic = document.getElementById("bgMusic");
+    sounds.gameover = document.getElementById("gameOverSound");
+
+    // Simple WebAudio fallback beeps for move/rotate/drop/line if no files are loaded
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      if (audioCtx) return audioCtx;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        audioCtx = null;
+      }
+      return audioCtx;
+    }
+
+    const sfxMap = {
+      move: { freq: 900, dur: 0.04, type: "square" },
+      rotate: { freq: 1200, dur: 0.06, type: "square" },
+      drop: { freq: 700, dur: 0.03, type: "sine" },
+      line: { freq: 1400, dur: 0.12, type: "sine" },
+      gameoverTone: { freq: 160, dur: 0.7, type: "sawtooth" }
+    };
+
+    function synthPlay(name) {
+      if (muted) return;
+      const cfg = sfxMap[name];
+      if (!cfg) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = cfg.type;
+      o.frequency.value = cfg.freq;
+
+      const slider = document.getElementById("volumeRange");
+      const vol = (Number(slider?.value || 70) / 100) * 0.7;
+      g.gain.value = vol;
+
+      o.connect(g);
+      g.connect(ctx.destination);
+
+      const now = ctx.currentTime;
+      o.start(now);
+      g.gain.setValueAtTime(g.gain.value, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + cfg.dur);
+      o.stop(now + cfg.dur + 0.02);
+    }
+
+    function playSound(name) {
+      if (muted) return;
+
+      if (name === "gameover" && sounds.gameover) {
+        try {
+          sounds.gameover.currentTime = 0;
+          sounds.gameover.play();
+        } catch (e) {}
+        return;
+      }
+
+      const s = sounds[name];
+      if (s && s !== sounds.bgMusic) {
+        try {
+          s.currentTime = 0;
+          s.play();
+        } catch (e) {}
+        return;
+      }
+
+      // fallback beep
+      const synthName = name === "gameover" ? "gameoverTone" : name;
+      synthPlay(synthName);
+    }
+
+    function setMasterVolume(val) {
+      const v = Math.max(0, Math.min(100, Number(val))) / 100;
+      for (const key in sounds) {
+        const s = sounds[key];
+        if (s && typeof s.volume === "number") {
+          s.volume = v;
+        }
+      }
+      muted = v === 0;
+      document.getElementById("muteBtn").textContent = muted ? "Unmute" : "Mute";
+
+      // if muted due to slider, also pause bg music
+      if (muted && sounds.bgMusic) {
+        try { sounds.bgMusic.pause(); } catch (e) {}
+      }
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById("muteBtn").textContent = muted ? "Unmute" : "Mute";
+
+      if (sounds.bgMusic) {
+        try {
+          if (muted || gameOver) {
+            sounds.bgMusic.pause();
+          } else {
+            sounds.bgMusic.play();
+            bgStarted = true;
+          }
+        } catch (e) {}
+      }
+    }
+
+    /* ===== GAME SETUP ===== */
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const nextCanvas = document.getElementById("nextPieceCanvas");
+    const nextCtx = nextCanvas.getContext("2d");
+
+    const BLOCK = 30;
+    const WIDTH = 10;
+    const HEIGHT = 20;
+
+    canvas.width = BLOCK * WIDTH;
+    canvas.height = BLOCK * HEIGHT;
+    nextCanvas.width = BLOCK * 4;
+    nextCanvas.height = BLOCK * 4;
+
+    const SHAPES = [
+      [[1,1,1,1]],
+      [[1,1],[1,1]],
+      [[1,1,1],[0,1,0]],
+      [[1,1,1],[1,0,0]],
+      [[1,1,1],[0,0,1]],
+      [[1,1,0],[0,1,1]],
+      [[0,1,1],[1,1,0]]
+    ];
+
+    const COLORS = [
+      "#00f0f0","#f0f000","#a000f0",
+      "#f0a000","#0000f0","#00f000","#f00000"
+    ];
+
+    let board, score, lines, level, gameOver, isPaused, timer;
+    let current, next;
+
+    class Piece {
+      constructor(shape, color) {
+        this.shape = shape;
+        this.color = color;
+        this.x = Math.floor((WIDTH - shape[0].length) / 2);
+        this.y = 0;
+      }
+
+      rotate() {
+        const newShape = this.shape[0].map((_, i) =>
+          this.shape.map((r) => r[i]).reverse()
+        );
+        if (!this.collide(0, 0, newShape)) this.shape = newShape;
+      }
+
+      collide(offX, offY, shape = this.shape) {
+        for (let y = 0; y < shape.length; y++) {
+          for (let x = 0; x < shape[y].length; x++) {
+            if (!shape[y][x]) continue;
+            const nx = this.x + x + offX;
+            const ny = this.y + y + offY;
+            if (
+              nx < 0 ||
+              nx >= WIDTH ||
+              ny >= HEIGHT ||
+              (ny >= 0 && board[ny][nx])
+            ) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+    }
+
+    function newPiece() {
+      const i = Math.floor(Math.random() * SHAPES.length);
+      return new Piece(SHAPES[i], COLORS[i]);
+    }
+
+    function drawBlock(c, x, y, color) {
+      c.fillStyle = color;
+      c.fillRect(x * BLOCK, y * BLOCK, BLOCK, BLOCK);
+      c.strokeStyle = "rgba(0,0,0,0.25)";
+      c.strokeRect(x * BLOCK, y * BLOCK, BLOCK, BLOCK);
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < HEIGHT; y++) {
+        for (let x = 0; x < WIDTH; x++) {
+          if (board[y][x]) drawBlock(ctx, x, y, board[y][x]);
+        }
+      }
+
+      if (current) {
+        for (let y = 0; y < current.shape.length; y++) {
+          for (let x = 0; x < current.shape[y].length; x++) {
+            if (current.shape[y][x]) {
+              drawBlock(
+                ctx,
+                current.x + x,
+                current.y + y,
+                current.color
+              );
+            }
+          }
+        }
+      }
+    }
+
+    function drawNext() {
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      const offX = (4 - next.shape[0].length) / 2;
+      const offY = (4 - next.shape.length) / 2;
+      for (let y = 0; y < next.shape.length; y++) {
+        for (let x = 0; x < next.shape[y].length; x++) {
+          if (next.shape[y][x]) {
+            drawBlock(
+              nextCtx,
+              x + offX,
+              y + offY,
+              next.color
+            );
+          }
+        }
+      }
+    }
+
+    function merge() {
+      for (let y = 0; y < current.shape.length; y++) {
+        for (let x = 0; x < current.shape[y].length; x++) {
+          if (current.shape[y][x]) {
+            board[current.y + y][current.x + x] = current.color;
+          }
+        }
+      }
+    }
+
+    function checkLines() {
+      let cleared = 0;
+      for (let y = HEIGHT - 1; y >= 0; y--) {
+        if (board[y].every((c) => c)) {
+          board.splice(y, 1);
+          board.unshift(Array(WIDTH).fill(0));
+          cleared++;
+          y++;
+        }
+      }
+
+      if (cleared) {
+        lines += cleared;
+        score += cleared * 100 * level;
+        level = Math.floor(lines / 10) + 1;
+
+        document.getElementById("score").textContent = score;
+        document.getElementById("level").textContent = level;
+        document.getElementById("lines").textContent = lines;
+
+        playSound("line");
+
+        clearInterval(timer);
+        timer = setInterval(step, Math.max(100, 1000 - level * 100));
+      }
+    }
+
+    function step() {
+      if (gameOver || isPaused) return;
+
+      if (!current.collide(0, 1)) {
+        current.y++;
+      } else {
+        merge();
+        checkLines();
+        current = next;
+        next = newPiece();
+        drawNext();
+
+        if (current.collide(0, 0)) {
+          gameOver = true;
+          playSound("gameover");
+          // Stop background music on game over
+          if (sounds.bgMusic) {
+            try { sounds.bgMusic.pause(); } catch (e) {}
+          }
+          bgStarted = false;
+
+          document.getElementById("finalScore").textContent = score;
+          document.getElementById("gameOver").style.display = "flex";
+          clearInterval(timer);
+          return;
+        }
+      }
+
+      drawBoard();
+    }
+
+    function init() {
+      board = Array.from({ length: HEIGHT }, () =>
+        Array(WIDTH).fill(0)
+      );
+      score = 0;
+      lines = 0;
+      level = 1;
+      gameOver = false;
+      isPaused = false;
+      bgStarted = false; // new run; wait for key press to start music
+
+      document.getElementById("score").textContent = 0;
+      document.getElementById("level").textContent = 1;
+      document.getElementById("lines").textContent = 0;
+      document.getElementById("gameOver").style.display = "none";
+
+      current = newPiece();
+      next = newPiece();
+      drawNext();
+
+      clearInterval(timer);
+      timer = setInterval(step, 1000);
+      drawBoard();
+    }
+
+    /* KEYBOARD INPUT
+       - Starts music on first key press of a run
+       - Does not scroll page (scroll blocking script is above) */
+    document.addEventListener("keydown", (e) => {
+      // Start bg music on first game key press of a run
+      const gameKeys = ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space","KeyP"];
+      if (!gameOver && gameKeys.includes(e.code) && !bgStarted && !muted && sounds.bgMusic) {
+        try {
+          sounds.bgMusic.currentTime = 0;
+          sounds.bgMusic.play();
+          bgStarted = true;
+        } catch (err) {}
+      }
+
+      if (gameOver) return;
+
+      switch (e.code) {
+        case "ArrowLeft":
+          if (!current.collide(-1, 0)) {
+            current.x--;
+            playSound("move");
+            drawBoard();
+          }
+          break;
+        case "ArrowRight":
+          if (!current.collide(1, 0)) {
+            current.x++;
+            playSound("move");
+            drawBoard();
+          }
+          break;
+        case "ArrowDown":
+          if (!current.collide(0, 1)) {
+            current.y++;
+            playSound("move");
+            drawBoard();
+          }
+          break;
+        case "ArrowUp":
+          current.rotate();
+          playSound("rotate");
+          drawBoard();
+          break;
+        case "Space":
+          while (!current.collide(0, 1)) current.y++;
+          playSound("drop");
+          drawBoard();
+          break;
+        case "KeyP":
+          isPaused = !isPaused;
+          break;
+      }
+    });
+
+    // Start first game (no music until first key press)
+    init();
+  </script>
+</body>
+</html>
